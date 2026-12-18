@@ -1,47 +1,219 @@
 <!doctype html>
-<html>
+<html lang="my">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>For Khoon Mini App</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>For Khoon ♥️</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
     <style>
-      body { font-family: system-ui, sans-serif; padding: 24px; background: #111; color: #fff; }
-      .card { display: flex; gap: 16px; align-items: center; background: #1d1d1f; padding: 16px; border-radius: 14px; }
-      img { width: 68px; height: 68px; border-radius: 50%; object-fit: cover; background: #333; }
-      .muted { color: #a1a1aa; font-size: 14px; }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body {
+        margin: 0; padding: 0; width: 100%; height: 100%;
+        overflow: hidden; font-family: system-ui, -apple-system, sans-serif;
+        background: radial-gradient(circle at top, #3b0a24 0%, #160510 55%, #090207 100%);
+        color: #fff;
+      }
+      #bg-canvas {
+        position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0;
+      }
+      .app {
+        position: relative; z-index: 2; width: 100%; height: 100%;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        padding: 20px; text-align: center;
+      }
+      .card {
+        width: 100%; max-width: 420px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 182, 213, 0.28);
+        backdrop-filter: blur(14px);
+        border-radius: 28px;
+        padding: 26px 20px;
+        box-shadow: 0 20px 60px rgba(255, 36, 120, 0.28);
+        transform-style: preserve-3d;
+        transition: transform 0.25s ease;
+      }
+      .profile {
+        display: flex; align-items: center; justify-content: center; gap: 12px;
+        margin-bottom: 14px;
+      }
+      .avatar {
+        width: 54px; height: 54px; border-radius: 50%; object-fit: cover;
+        border: 2px solid #ff7eb6; box-shadow: 0 0 18px rgba(255, 126, 182, 0.65);
+        background: #2b0c1c;
+      }
+      .badge {
+        font-size: 12px; padding: 4px 10px; border-radius: 999px;
+        background: rgba(255, 94, 158, 0.22); border: 1px solid rgba(255, 160, 200, 0.4);
+      }
+      h1 {
+        margin: 6px 0 10px; font-size: 24px; line-height: 1.35;
+        text-shadow: 0 0 18px rgba(255, 90, 155, 0.7);
+      }
+      .confession {
+        font-size: 15px; line-height: 1.75; color: #ffe6f0;
+        min-height: 118px; margin: 0 0 14px;
+      }
+      .tease {
+        min-height: 28px; font-size: 14px; color: #ffb3d1;
+        margin-bottom: 14px; font-weight: 600;
+      }
+      .btn-stage {
+        position: relative; width: 100%; height: 126px;
+        display: flex; align-items: center; justify-content: center; gap: 18px;
+      }
+      .heart-btn {
+        position: relative; border: none; background: transparent; cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center;
+        transform-style: preserve-3d;
+        transition: transform 0.22s ease, filter 0.22s ease;
+        padding: 0;
+      }
+      .heart-btn svg {
+        width: 112px; height: 102px;
+        filter: drop-shadow(0 12px 24px rgba(255, 45, 125, 0.55));
+      }
+      .heart-btn .label {
+        position: absolute; top: 43%; left: 50%; transform: translate(-50%, -50%);
+        color: #fff; font-weight: 700; font-size: 14px; white-space: nowrap;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+        pointer-events: none;
+      }
+      .btn-yes svg path { fill: url(#yesGrad); }
+      .btn-yes:hover { transform: scale(1.08) rotateX(10deg); }
+
+      .btn-no {
+        position: relative; z-index: 5;
+        transition: left 0.22s cubic-bezier(0.22, 1, 0.36, 1), top 0.22s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s ease;
+      }
+      .btn-no svg { width: 98px; height: 90px; filter: drop-shadow(0 10px 18px rgba(80, 20, 60, 0.5)); }
+      .btn-no svg path { fill: url(#noGrad); }
+
+      .accepted-box {
+        display: none; animation: popIn 0.55s ease forwards;
+      }
+      .accepted-box.show { display: block; }
+      .roses-burst {
+        font-size: 32px; line-height: 1.35; margin-bottom: 10px;
+        animation: floatRose 2.2s ease-in-out infinite;
+      }
+      .song-bar {
+        margin-top: 14px; padding: 10px 14px; border-radius: 16px;
+        background: rgba(255, 255, 255, 0.1); font-size: 13px; color: #ffd6e7;
+      }
+      .petal {
+        position: fixed; top: -40px; z-index: 3; pointer-events: none;
+        font-size: 26px; animation: fall linear forwards;
+      }
+      @keyframes fall {
+        to { transform: translate3d(var(--drift, 40px), 110vh, 0) rotate(540deg); opacity: 0.95; }
+      }
+      @keyframes popIn {
+        from { opacity: 0; transform: scale(0.84); }
+        to { opacity: 1; transform: scale(1); }
+      }
+      @keyframes floatRose {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-7px); }
+      }
     </style>
   </head>
   <body>
-    <div class="card">
-      <img id="avatar" alt="Avatar" />
-      <div>
-        <div id="name" style="font-size: 18px; font-weight: 600;">Loading...</div>
-        <div id="username" class="muted"></div>
-        <div id="status" class="muted" style="margin-top: 6px;"></div>
-      </div>
-    </div>
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- Reusable SVG Heart Gradients -->
+    <svg width="0" height="0" style="position:absolute">
+      <defs>
+        <linearGradient id="yesGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#ff6aa8" />
+          <stop offset="100%" stop-color="#e11d48" />
+        </linearGradient>
+        <linearGradient id="noGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#6b4c6b" />
+          <stop offset="100%" stop-color="#3b2640" />
+        </linearGradient>
+      </defs>
+    </svg>
+
+    <main class="app">
+      <section class="card" id="main-card">
+        <div class="profile">
+          <img id="avatar" class="avatar" alt="Khoon" />
+          <div>
+            <div id="tg-user" style="font-weight:700;font-size:15px;">Khoon ♥️</div>
+            <div class="badge" id="verify-badge">Checking Telegram...</div>
+          </div>
+        </div>
+
+        <div id="proposal-view">
+          <h1>ချစ်ရတဲ့ Khoon အတွက် ♥️</h1>
+          <p class="confession" id="confession-text"></p>
+          <div class="tease" id="tease-msg">Khoon ရဲ့ အဖြေလေးကို ရင်ခုန်စွာ စောင့်နေတယ်နော်...</div>
+
+          <div class="btn-stage" id="btn-stage">
+            <button class="heart-btn btn-yes" id="yes-btn" type="button">
+              <svg viewBox="0 0 100 90">
+                <path d="M50 84 C50 84 8 56 8 28 C8 14 20 6 32 6 C40 6 47 11 50 18 C53 11 60 6 68 6 C80 6 92 14 92 28 C92 56 50 84 50 84 Z" />
+              </svg>
+              <span class="label">ချစ်တယ် ♥️</span>
+            </button>
+
+            <button class="heart-btn btn-no" id="no-btn" type="button">
+              <svg viewBox="0 0 100 90">
+                <path d="M50 84 C50 84 8 56 8 28 C8 14 20 6 32 6 C40 6 47 11 50 18 C53 11 60 6 68 6 C80 6 92 14 92 28 C92 56 50 84 50 84 Z" />
+              </svg>
+              <span class="label">ငြင်းတယ်</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="accepted-box" id="accepted-view">
+          <div class="roses-burst">🌹🌷🌹💐🌹<br />🌹💖🌹💖🌹</div>
+          <h1>Yay! ကိုယ်လည်း Khoon ကို အရမ်းချစ်တယ် ♥️</h1>
+          <p class="confession">
+            Khoon ကိုယ်နဲ့အတူ ရှိပေးလို့ ကျေးဇူးအများကြီးတင်ပါတယ်နော်။<br />
+            ဒီနေ့ကစပြီး နေ့ရက်တိုင်းမှာ Khoon ရဲ့ အပြုံးလေးတွေကိုပဲ ကိုယ်ကာကွယ်ပေးသွားမယ်။ 🌹✨
+          </p>
+          <div class="song-bar" id="song-status">🎵 Justin Bieber သီချင်း ဖွင့်နေပါတယ်...</div>
+        </div>
+      </section>
+    </main>
+
+    <audio id="jb-audio" preload="auto"></audio>
 
     <script>
       const API_BASE = "https://forkhoon.ctent430.workers.dev";
-      const tg = window.Telegram.WebApp;
-      tg.ready();
-      tg.expand();
+      const CUSTOM_AUDIO_URL = ""; // ကိုယ်ပိုင် mp3 link ရှိရင် ဒီမှာထည့်ပါ
 
-      async function boot() {
-        const u = tg.initDataUnsafe?.user;
-        if (!u) {
-          document.getElementById("name").textContent = "Open inside Telegram";
-          return;
+      const tg = window.Telegram?.WebApp;
+      if (tg) {
+        tg.ready();
+        tg.expand();
+      }
+
+      // Telegram User Auto Detect + Verify
+      async function initTelegramUser() {
+        const u = tg?.initDataUnsafe?.user;
+        const nameEl = document.getElementById("tg-user");
+        const badgeEl = document.getElementById("verify-badge");
+        const avatarEl = document.getElementById("avatar");
+
+        const displayName = u
+          ? [u.first_name, u.last_name].filter(Boolean).join(" ") || "Khoon"
+          : "Khoon";
+        nameEl.textContent = `${displayName}${u?.username ? " (@" + u.username + ")" : ""}`;
+
+        if (u?.id) {
+          avatarEl.src = u.photo_url || `${API_BASE}/api/avatar/${u.id}`;
+          avatarEl.onerror = () => { avatarEl.style.display = "none"; };
+        } else {
+          avatarEl.style.display = "none";
         }
 
-        const fullName = [u.first_name, u.last_name].filter(Boolean).join(" ");
-        document.getElementById("name").textContent = fullName || "Telegram User";
-        document.getElementById("username").textContent = u.username ? "@" + u.username : "No username";
-
-        const avatarEl = document.getElementById("avatar");
-        avatarEl.src = u.photo_url || `${API_BASE}/api/avatar/${u.id}`;
-        avatarEl.onerror = () => { avatarEl.style.display = "none"; };
+        if (!tg?.initData) {
+          badgeEl.textContent = "Telegram Preview";
+          return;
+        }
 
         try {
           const res = await fetch(`${API_BASE}/api/auth`, {
@@ -50,15 +222,202 @@
             body: JSON.stringify({ initData: tg.initData }),
           });
           const data = await res.json();
-          document.getElementById("status").textContent = data.ok
-            ? "Verified ID: " + data.user.id
-            : "Verify failed: " + (data.error || "unknown");
+          badgeEl.textContent = data.ok ? "Verified ♥️" : "Unverified";
         } catch {
-          document.getElementById("status").textContent = "API request blocked (check network/VPN)";
+          badgeEl.textContent = "Offline Mode";
+        }
+      }
+      initTelegramUser();
+
+      // Confession Typewriter
+      const lines = [
+        "Khoon... ကိုယ့်ကမ္ဘာထဲမှာ အလှဆုံးအရာက Khoon ပါ။",
+        "နေ့တိုင်း Khoon ကိုပဲ သတိရနေမိပြီး ကိုယ့်နှလုံးသားထဲမှာ Khoon တစ်ယောက်တည်းပဲ ရှိတယ်။",
+        "ကိုယ့်ရဲ့ ချစ်သူအဖြစ် လက်တွဲပေးမလားဟင် Khoon? ♥️"
+      ];
+      const confEl = document.getElementById("confession-text");
+      let lIdx = 0, cIdx = 0;
+      function typeConfession() {
+        if (lIdx >= lines.length) return;
+        const current = lines[lIdx];
+        if (cIdx <= current.length) {
+          const prefix = lines.slice(0, lIdx).join("<br />");
+          const part = current.slice(0, cIdx);
+          confEl.innerHTML = (prefix ? prefix + "<br />" : "") + part;
+          cIdx++;
+          setTimeout(typeConfession, 34);
+        } else {
+          lIdx++;
+          cIdx = 0;
+          setTimeout(typeConfession, 350);
+        }
+      }
+      typeConfession();
+
+      // Runaway "ငြင်းတယ်" button
+      const stage = document.getElementById("btn-stage");
+      const noBtn = document.getElementById("no-btn");
+      const yesBtn = document.getElementById("yes-btn");
+      const teaseEl = document.getElementById("tease-msg");
+
+      const teases = [
+        "ဟာ... Khoon က ငြင်းလို့မရဘူးလေ 😜",
+        "ဒီဘက်ပြေးလာပြီနော် Khoon ♥️ ချစ်တယ် ကိုပဲ နှိပ်လိုက်ပါ",
+        "Khoon ငြင်းရင် ကိုယ်စိတ်မကောင်းဖြစ်မှာပေါ့ 🥺",
+        "ပြေးနေတုန်းပဲနော်! ချစ်တယ် ♥️ ခလုတ်လေး နှိပ်ပါတော့",
+        "နောက်ဆုံးအကြိမ်... Khoon ကိုယ်နဲ့ ချစ်ကြမယ်နော် 🌹"
+      ];
+      let dodgeCount = 0;
+      let yesScale = 1;
+
+      function dodgeNo(e) {
+        if (e) e.preventDefault();
+        const maxX = Math.max(20, stage.clientWidth - noBtn.offsetWidth - 10);
+        const maxY = Math.max(10, stage.clientHeight - noBtn.offsetHeight - 6);
+        const nextX = Math.random() * maxX;
+        const nextY = Math.random() * maxY;
+
+        noBtn.style.position = "absolute";
+        noBtn.style.left = `${nextX}px`;
+        noBtn.style.top = `${nextY}px`;
+        noBtn.style.transform = `rotate(${(Math.random() * 28 - 14).toFixed(1)}deg) scale(0.92)`;
+
+        teaseEl.textContent = teases[dodgeCount % teases.length];
+        dodgeCount++;
+
+        yesScale = Math.min(1.28, yesScale + 0.05);
+        yesBtn.style.transform = `scale(${yesScale.toFixed(2)})`;
+      }
+
+      noBtn.addEventListener("pointerenter", dodgeNo);
+      noBtn.addEventListener("click", dodgeNo);
+      noBtn.addEventListener("touchstart", dodgeNo, { passive: false });
+
+      // Accept -> Roses burst + Justin Bieber song
+      async function playJustinBieber() {
+        const audio = document.getElementById("jb-audio");
+        const statusEl = document.getElementById("song-status");
+        try {
+          if (CUSTOM_AUDIO_URL) {
+            audio.src = CUSTOM_AUDIO_URL;
+            await audio.play();
+            statusEl.textContent = "🎵 Playing Justin Bieber ♥️";
+            return;
+          }
+          const q = encodeURIComponent("Justin Bieber Love Yourself");
+          const r = await fetch(`https://itunes.apple.com/search?term=${q}&entity=song&limit=1`);
+          const data = await r.json();
+          const track = data?.results?.[0];
+          if (track?.previewUrl) {
+            audio.src = track.previewUrl;
+            await audio.play();
+            statusEl.textContent = `🎵 ${track.trackName} - ${track.artistName}`;
+          } else {
+            statusEl.textContent = "🎵 Justin Bieber ♥️ (Audio preview unavailable)";
+          }
+        } catch {
+          statusEl.textContent = "🎵 Tap audio again if muted";
         }
       }
 
-      boot();
+      function spawnRoses() {
+        const roses = ["🌹", "🌷", "💐", "♥️", "✨"];
+        for (let i = 0; i < 65; i++) {
+          setTimeout(() => {
+            const el = document.createElement("div");
+            el.className = "petal";
+            el.textContent = roses[Math.floor(Math.random() * roses.length)];
+            el.style.left = `${Math.random() * 100}vw`;
+            el.style.setProperty("--drift", `${(Math.random() * 180 - 90).toFixed(0)}px`);
+            el.style.animationDuration = `${(2.8 + Math.random() * 2.8).toFixed(2)}s`;
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 6000);
+          }, i * 55);
+        }
+      }
+
+      yesBtn.addEventListener("click", () => {
+        document.getElementById("proposal-view").style.display = "none";
+        document.getElementById("accepted-view").classList.add("show");
+        spawnRoses();
+        playJustinBieber();
+        if (tg?.HapticFeedback) {
+          tg.HapticFeedback.notificationOccurred("success");
+        }
+      });
+
+      // 3D Floating Hearts Background (Three.js)
+      const canvas = document.getElementById("bg-canvas");
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.z = 16;
+
+      scene.add(new THREE.AmbientLight(0xffb6d5, 1.2));
+      const dirLight = new THREE.DirectionalLight(0xff4d94, 2.2);
+      dirLight.position.set(5, 10, 12);
+      scene.add(dirLight);
+
+      const heartShape = new THREE.Shape();
+      heartShape.moveTo(0, 0.8);
+      heartShape.bezierCurveTo(0, 1.5, -1.2, 1.7, -1.2, 0.6);
+      heartShape.bezierCurveTo(-1.2, -0.3, 0, -1.1, 0, -1.8);
+      heartShape.bezierCurveTo(0, -1.1, 1.2, -0.3, 1.2, 0.6);
+      heartShape.bezierCurveTo(1.2, 1.7, 0, 1.5, 0, 0.8);
+
+      const geom = new THREE.ExtrudeGeometry(heartShape, {
+        depth: 0.35, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.08, bevelSegments: 3
+      });
+
+      const hearts = [];
+      const colors = [0xff4d94, 0xff85b3, 0xe11d48, 0xffb3d9];
+      for (let i = 0; i < 36; i++) {
+        const mat = new THREE.MeshPhongMaterial({
+          color: colors[i % colors.length],
+          shininess: 90,
+          specular: 0xffd6e7,
+        });
+        const mesh = new THREE.Mesh(geom, mat);
+        const s = 0.25 + Math.random() * 0.45;
+        mesh.scale.set(s, s, s);
+        mesh.position.set(
+          (Math.random() - 0.5) * 20,
+          -10 + Math.random() * 20,
+          (Math.random() - 0.5) * 12
+        );
+        mesh.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.PI);
+        mesh.userData = {
+          speedY: 0.018 + Math.random() * 0.03,
+          rotSpeed: 0.01 + Math.random() * 0.02,
+          sway: Math.random() * Math.PI * 2,
+        };
+        scene.add(mesh);
+        hearts.push(mesh);
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        for (const h of hearts) {
+          h.position.y += h.userData.speedY;
+          h.position.x += Math.sin(Date.now() * 0.001 + h.userData.sway) * 0.008;
+          h.rotation.y += h.userData.rotSpeed;
+          if (h.position.y > 11) {
+            h.position.y = -11;
+            h.position.x = (Math.random() - 0.5) * 20;
+          }
+        }
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
     </script>
   </body>
 </html>
