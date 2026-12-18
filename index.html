@@ -1,0 +1,64 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>For Khoon Mini App</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+      body { font-family: system-ui, sans-serif; padding: 24px; background: #111; color: #fff; }
+      .card { display: flex; gap: 16px; align-items: center; background: #1d1d1f; padding: 16px; border-radius: 14px; }
+      img { width: 68px; height: 68px; border-radius: 50%; object-fit: cover; background: #333; }
+      .muted { color: #a1a1aa; font-size: 14px; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <img id="avatar" alt="Avatar" />
+      <div>
+        <div id="name" style="font-size: 18px; font-weight: 600;">Loading...</div>
+        <div id="username" class="muted"></div>
+        <div id="status" class="muted" style="margin-top: 6px;"></div>
+      </div>
+    </div>
+
+    <script>
+      const API_BASE = "https://forkhoon.ctent430.workers.dev";
+      const tg = window.Telegram.WebApp;
+      tg.ready();
+      tg.expand();
+
+      async function boot() {
+        const u = tg.initDataUnsafe?.user;
+        if (!u) {
+          document.getElementById("name").textContent = "Open inside Telegram";
+          return;
+        }
+
+        const fullName = [u.first_name, u.last_name].filter(Boolean).join(" ");
+        document.getElementById("name").textContent = fullName || "Telegram User";
+        document.getElementById("username").textContent = u.username ? "@" + u.username : "No username";
+
+        const avatarEl = document.getElementById("avatar");
+        avatarEl.src = u.photo_url || `${API_BASE}/api/avatar/${u.id}`;
+        avatarEl.onerror = () => { avatarEl.style.display = "none"; };
+
+        try {
+          const res = await fetch(`${API_BASE}/api/auth`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ initData: tg.initData }),
+          });
+          const data = await res.json();
+          document.getElementById("status").textContent = data.ok
+            ? "Verified ID: " + data.user.id
+            : "Verify failed: " + (data.error || "unknown");
+        } catch {
+          document.getElementById("status").textContent = "API request blocked (check network/VPN)";
+        }
+      }
+
+      boot();
+    </script>
+  </body>
+</html>
